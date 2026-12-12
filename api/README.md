@@ -12,10 +12,14 @@ bedient:
 - het **tokenbudget**: per rol ingesteld, per gebruiker gemeten;
 - **berichten** (release notes) en **gebruikersfeedback**;
 - de **werkgebieden**: dossier, deelvragen, bronselectie per deelvraag, inventaris, annotatie-werkvoorraad
-  en PDF-export;
+  en PDF-export, en daarbinnen de afleidingsregels, open punten, juridische scenario's, validatiegevallen, de herleiding,
+  de werkgebiedtoets en de werkvoortgang;
 - de **begrippen**: begrippen per werkgebied en generiek, hun koppelingen naar annotatiepassages,
   voorstellen van Lex, relaties, herbeoordeling en de NL-SBB-projectie;
-- de **versies van artefacten**: de stand van een artefact na elke beurt van Lex.
+- de **versies van artefacten**: de stand van een artefact na elke beurt van Lex;
+- de **delegaties** waarmee graph-qa werk in deelgesprekken uitzet, de registers van **connectors**, **plugins** en
+  **modelkeuzes**, en de **werkplaats**;
+- **eigen documenten**, de **kennisbank** en **kennisvoorstellen**, achter de proefvlag `DOCUMENTEN`.
 
 > **De QA/annotatie-agent is een aparte dienst.** `tools/graph-qa/` (Lex) beantwoordt de vragen,
 > stelt de JAS-annotaties voor en levert de wettekst uit de graaf; de werkplek praat er direct mee
@@ -49,9 +53,24 @@ honderd routes; die vind je in `/docs`, en het gedrag staat in [`CLAUDE.md`](CLA
 | `/v1/werkgebieden` | Dossier, bronselecties, deelvragen, bronselectie per deelvraag, inventaris, werkvoorraad, export | gedeeld |
 | `/v1/werkgebieden/{id}/begrippen` | Begrippen, koppelingen, voorstellen van Lex per veld | gedeeld |
 | `/v1/werkgebieden/{id}/…` | `begrippen-runs`, `groepen`, `verdieping`, `bronnen-runs`, `kandidaten`, `herbeoordelingen`, `dekking`, `relaties` | gedeeld |
+| `/v1/werkgebieden/{id}/regels` | Afleidingsregels: gevallen, dragers, voorbeelden met oordeel, poort, hiërarchie, revisies (ADR-018) | gedeeld |
+| `/v1/werkgebieden/{id}/open-punten` | Open punten: lezingen, onderbouwing, besluit, omhangen, revisies, export voor beleid of wetgever | gedeeld |
+| `/v1/werkgebieden/{id}/scenarios` | Juridische scenario's: stappen, controle, signalen, stapvoorstel, naspelen, accorderen, revisies (G10b) | gedeeld |
+| `/v1/werkgebieden/{id}/validatiegevallen` | De beoordeelde voorbeelden van regels en begrippen, als JSON of CSV (alleen lezen) | gedeeld |
+| `/v1/werkgebieden/{id}/herleiding` | Elk resultaat tot zijn bron herleid, als JSON of CSV (alleen lezen) | gedeeld |
+| `/v1/werkgebieden/{id}/toets` | De werkgebiedtoets per aspect van de kwaliteitsrubriek (alleen lezen) | gedeeld |
+| `/v1/werkgebieden/{id}/werkvoortgang` | De stand van het werk per soort en onderwerp: stappen van de agent, besluiten van de jurist | gedeeld |
+| `/v1/regels` | Afleidingsregels over werkgebieden heen | gedeeld |
 | `/v1/begrippen` | Begrippen over werkgebieden heen, generieke begrippen, verificatie voor Lex | gedeeld |
 | `/v1/artefact-versies` | De stand van een artefact na een beurt van Lex | gedeeld |
+| `/v1/annotatie/prullenbak` | Een verwijderde annotatie bekijken en terugzetten (legen: `/v1/admin/annotatie/prullenbak`) | gedeeld |
 | `/v1/gesprekken` | Chatgeschiedenis | per gebruiker |
+| `/v1/delegaties` | Werk dat graph-qa in deelgesprekken uitzet: regie of subagent (ADR-016 §A5, ADR-012) | per werkgebied gedeeld, per gesprek eigen |
+| `/v1/connectors`, `/v1/plugins`, `/v1/modelkeuzes` | Wat de beheerder aanbiedt, voor graph-qa en de werkplek (alleen lezen) | – |
+| `/v1/werkplaats` | Eigen skills en agentprofielen als concept met versies (alleen met `WERKPLAATS`) | per gebruiker, delen kan |
+| `/v1/documenten`, `/v1/kennisbank` | Eigen documenten en de kennisbank (alleen met `DOCUMENTEN`) | per gebruiker / iedereen |
+| `/v1/kennisvoorstellen` | Een bron voorstellen voor de kennisbank of de graaf, vanuit de contenttoets (alleen met `DOCUMENTEN`) | per gebruiker |
+| `/v1/opschoning/documenten` | Opdrachten voor graph-qa om gesprekken op te schonen na het verwijderen van een document | – |
 | `/v1/verbruik` | Eigen tokenbudget | per gebruiker |
 | `/v1/auth` | Login, 2FA, accounttokens, zelfregistratie | – |
 | `/v1/berichten`, `/v1/feedback` | Release notes en feedback | – |
@@ -86,7 +105,9 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `GET` | `/v1/annotatie/lagen/{id}/revisies` | Revisiehistorie van een laag |
 | `POST` | `/v1/annotatie/zoeken` | Zoeken in opgeslagen annotaties; kandidaten uit de graaf, geverifieerd tegen PostgreSQL |
 | `GET` | `/v1/annotatie/node-lagen` | Overzicht van de lagen (werkvoorraad; `?mijn=`, `?bwbId=`, gepagineerd) |
-| `POST` | `/v1/annotatie/weergave/verwijder` | De annotatie van de bepaling in beeld verwijderen (iedere gebruiker; staat in de audit) |
+| `POST` | `/v1/annotatie/weergave/verwijder` | De annotatie van de bepaling in beeld verwijderen (iedere gebruiker; staat in de audit); ze gaat naar de prullenbak |
+| `GET` | `/v1/annotatie/prullenbak/{id}` | Een verwijderde annotatie met haar markeringen, om te vergelijken met wat er nu ligt |
+| `POST` | `/v1/annotatie/prullenbak/{id}/terugzetten` | Een verwijderde annotatie terugzetten (iedere gebruiker; 409 als er intussen een nieuwe laag ligt) |
 | `POST` | `/v1/annotatie/relaties` | Een relatie tussen twee markeringen leggen (ADR-011; type en klassen uit de catalogus) |
 | `POST` | `/v1/annotatie/relaties/{id}/beslissing` | Een relatie goedkeuren, afwijzen, heropenen of becommentariëren |
 | `POST` | `/v1/annotatie/relaties/{id}/wis` | Een eigen relatie wissen |
@@ -104,6 +125,23 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `GET` `PATCH` `DELETE` | `/v1/gesprekken/{id}` | Ophalen / hernoemen, aan een werkgebied koppelen of archiveren / verwijderen |
 | `POST` | `/v1/gesprekken/{id}/berichten` | Bericht toevoegen (idempotent op `run_id`) |
 | `GET` | `/v1/gesprekken/{id}/contextopbouw` | De contextopbouw van de deelgesprekken (de boom van de contextweergave) |
+| `GET` | `/v1/gesprekken/{id}/runs/{run_id}/toetsbesluiten` | De besluiten over de bevindingen van de contenttoets in het bericht van die run |
+| `PUT` | `/v1/gesprekken/{id}/runs/{run_id}/toetsbesluiten/{nr}` | Het oordeel over één bevinding (leeg wist) |
+
+**Delegaties, registers en opschoning:**
+
+| Methode | Pad | Wat het doet |
+|---------|-----|--------------|
+| `POST` `GET` | `/v1/delegaties` | Een delegatie starten (409 `delegatie_loopt_al` als het slot bezet is) / de laatste van één werkgebied (`?werkgebied_id=`) of één eigen gesprek (`?gesprek_id=`) |
+| `GET` `PATCH` | `/v1/delegaties/{id}` | Eén delegatie / hartslag (`loopt`), wachten (`wacht`) of afronden (`klaar`, `gestopt`, `mislukt`); alleen de eigenaar |
+| `GET` | `/v1/connectors` | Welke bronconnectors aanstaan, plus naam, label en brontype voor het menu (ADR-013) |
+| `GET` | `/v1/plugins` | Welke plugins de beheerder aanbiedt (nu de contenttoets) |
+| `GET` | `/v1/modelkeuzes` | Welk model Lex per agentprofiel en stap gebruikt, zonder endpoint of sleutel, met de catalogus van de sleutels |
+| `GET` | `/v1/opschoning/documenten` | Open opdrachten voor graph-qa om een gesprek op te schonen na het verwijderen van een document (alleen met `DOCUMENTEN`) |
+| `POST` | `/v1/opschoning/documenten/{id}/klaar` | graph-qa meldt een opdracht af (idempotent) |
+| `GET` `POST` | `/v1/kennisvoorstellen` | Eigen voorstellen (`?gesprek_id=&run_id=` die van één toets) / *behouden op beleid* bij een bevinding *niet in de bron*: het voorstel van een regeling of document plus het toetsbesluit (alleen met `DOCUMENTEN`) |
+| `PATCH` | `/v1/kennisvoorstellen/{id}` | Aanvullen waar de beheerder om vroeg; daarna weer ingediend |
+| `POST` | `/v1/kennisvoorstellen/{id}/terugtrekken` | Een eigen voorstel terugtrekken |
 
 **Login** (de BFF is de enige client), onder `/v1/auth`:
 
@@ -164,14 +202,24 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `GET` | `/v1/documenten/zoek?q=&document=&limiet=&kennisbank=` | Fulltext in de eigen documenten (of met `kennisbank=true` in de geldende stukken van de kennisbank); per treffer `doc:<id>:p<n>`, offsets, tekst en `noemt` (de bepalingen die de passage noemt, X1b) |
 | `GET` | `/v1/documenten/noemt?bepaling=&document=&limiet=&kennisbank=` | De passages die een bepaling (of een deel eronder) noemen, in hetzelfde bereik als zoeken; ook een vervallen of vernummerd artikel (plan kennis-retrieval X1b/X1c) |
 | `PUT` `DELETE` | `/v1/documenten/{id}/gesprekken/{gesprek_id}` | Een eigen of gedeeld document aan een eigen gesprek koppelen (hoogstens 10) / ontkoppelen |
-| `GET` `DELETE` | `/v1/admin/documenten` | Metadata van alle documenten met de som per eigenaar / alles van `?eigenaar=` verwijderen (`reden` verplicht, beheerder met 2FA) |
+| `GET` `DELETE` | `/v1/admin/documenten` | Metadata van alle documenten met de som per eigenaar / alles van `?eigenaar=` verwijderen (`reden` optioneel, beheerder met 2FA) |
 | `DELETE` | `/v1/admin/documenten/{id}?reden=` | Eén document verwijderen (beheerder met 2FA) |
 | `GET` | `/v1/admin/documenten/audit` | De audit, filterbaar op `eigenaar`, `actie`, `document_id` |
 | `GET` `PUT` | `/v1/admin/documenten/instellingen` | De limieten en de bewaartermijn (zetten: beheerder met 2FA) |
 | `GET` | `/v1/kennisbank` | De geldende stukken van de kennisbank (plan fase 5, 5f), voor iedereen; lezen langs `/v1/documenten/{id}/…` |
 | `GET` `POST` | `/v1/admin/kennisbank` | Alle stukken, ook ingetrokken / een stuk uploaden met `?bestandsnaam=&versie=&datum=&soort=` (`geldig_vanaf`, `geldig_tot`, `titel`, `vervangt` optioneel; beheerder met 2FA) |
 | `PATCH` | `/v1/admin/kennisbank/{id}` | Titel, versie, datum, `geldig_vanaf`, `geldig_tot` of soort (beheerder met 2FA) |
-| `POST` | `/v1/admin/kennisbank/{id}/intrekken` | Een geldend stuk intrekken met een `reden`; de inhoud blijft (beheerder met 2FA) |
+| `POST` | `/v1/admin/kennisbank/{id}/intrekken` | Een geldend stuk intrekken, met een optionele `reden`; de inhoud blijft (beheerder met 2FA) |
+| `POST` | `/v1/admin/kennisbank/{id}/herbeoordeeld` | Een geldend stuk opnieuw bekeken: de volgende herbeoordeling is over een jaar (beheerder met 2FA) |
+| `GET` | `/v1/admin/kennisvoorstellen` | Alle kennisvoorstellen (`?status=` herhaalbaar) |
+| `GET` | `/v1/admin/kennisvoorstellen/{id}/paginas` · `…/bestand` · `…/audit` | Het voorgestelde document per pagina / als bestand (na de vrijgave, beheerder met 2FA) / de audit |
+| `POST` | `/v1/admin/kennisvoorstellen/{id}/besluit` | `in_behandeling`, `opgenomen`, `afgewezen` of `aanvulling`; een beheerder met 2FA, nooit de indiener (403 `vier_ogen`) |
+| `GET` | `/v1/admin/connectors` · `…/{naam}/audit` | Het register van de bronconnectors / de wijzigingen |
+| `PUT` | `/v1/admin/connectors/{naam}` | Een connector aan- of uitzetten (beheerder met 2FA) |
+| `GET` | `/v1/admin/plugins` · `…/{naam}/audit` | Het register van de plugins / de wijzigingen |
+| `PUT` | `/v1/admin/plugins/{naam}` | Een plugin aanbieden of niet (beheerder met 2FA) |
+| `GET` | `/v1/admin/modelkeuzes` · `…/{sleutel}/audit` | Per agentprofiel en stap het modelprofiel, het model dat Lex krijgt en `niet_bruikbaar` / de wijzigingen |
+| `PUT` | `/v1/admin/modelkeuzes/{sleutel}` | Een modelprofiel kiezen, of `null` voor de standaard (beheerder met 2FA) |
 | `DELETE` | `/v1/admin/api-tokens/{id}` | Token intrekken |
 | `GET` | `/v1/admin/registraties` | Zelfregistratie-aanvragen (optioneel `?status=aangevraagd`) |
 | `POST` | `/v1/admin/registraties/{id}/goedkeuren` | Account aanmaken (userid corrigeerbaar, rol kiesbaar) |
@@ -191,6 +239,8 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `DELETE` | `/v1/admin/feedback/{id}` | Feedback verwijderen |
 | `GET` | `/v1/admin/annotatie/graafcontrole` | Klopt de annotatiegraaf met Postgres? (alleen lezend; `?shacl=false` sneller) |
 | `GET` | `/v1/admin/annotatie-statistiek` | Wat juristen met de voorstellen deden (`?limit=` lagen) |
+| `GET` | `/v1/admin/annotatie/prullenbak` | De verwijderde annotaties, met `over_termijn` voor wat langer dan de bewaartermijn ligt |
+| `POST` | `/v1/admin/annotatie/prullenbak/legen` | Definitief verwijderen: zonder id wat over de termijn is, met `id` één item, met `alles` alles |
 
 **Zonder auth:** `GET /health` (liveness, met `git_sha` en `build_time`) en `GET /ready` (alleen
 booleans: `auth_geconfigureerd`, `llm_model_gezet`, `database_geconfigureerd`).
@@ -209,8 +259,8 @@ dus hier is afwijken verdedigbaar. Ook graph-qa valt hieronder.
 ## Model-profielen
 
 De LLM-configuratie leeft in **benoemde modelprofielen** in de database (provider, model, endpoint,
-temperatuur, versleutelde API-key). Beheer ze via de admin-endpoints of het beheervenster van de
-webapp (`/instellingen/beheer/modelprofielen`); de verbindingstest valideert een profiel met een
+temperatuur, versleutelde API-key). Beheer ze via de admin-endpoints of het instellingenvenster van de
+webapp (tab *Modellen*, `?instellingen=modellen`); de verbindingstest valideert een profiel met een
 kleine LLM-call. De env-`LLM_*`-waarden seeden bij de eerste start één default-profiel en blijven de
 fallback-key. Die verbindingstest is de enige LLM-call in deze API. Lex (`graph-qa`) heeft een eigen
 LLM-config; deze profielen sturen hem niet aan.
@@ -251,7 +301,7 @@ Een Fernet-key (voor `LLM_CONFIG_SECRET`) genereer je met
 `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 
 Tests: `uv run pytest -q` (fakes, in-memory SQLite, geen netwerk). CI draait
-`uv run --extra dev --extra llm --extra otel --locked pytest -q`. De postgres-suites draaien alleen met
+`uv run --extra dev --extra llm --extra otel --locked --no-build pytest -q`. De postgres-suites draaien alleen met
 `ANNOTATIE_TEST_DSN` (een asyncpg-URL), de projectie-integratie ook met `ANNOTATIE_TEST_GRAPHDB_URL`.
 
 ## Configuratie
@@ -290,6 +340,9 @@ wint. Op Azure staan alle secrets als bestand onder `/run/secrets/`.
 | `DOCUMENTEN` | uit | Eigen documenten (ADR-019, `1` of `true`); een proefvlag, alleen op acceptatie aan. Uit geven de routes 404 |
 | `DOCUMENTEN_EXTRACTIE_TIMEOUT` | `120` (s) | Hoe lang de extractie van één PDF in zijn eigen proces mag duren |
 | `DOCUMENTEN_OPRUIM_INTERVAL` | `3600` (s) | Hoe vaak de bewaartaak verlopen documenten verwijdert |
+| `CLAMAV_ADRES` | leeg | De virusscan voor documenten: clamd als `host:poort`. Leeg = geen scanner in deze straat (`virusscan: overgeslagen`); gezet en niet bereikbaar = het document wordt geweigerd (fail-closed) |
+| `CLAMAV_TIMEOUT` | `60` (s) | Time-out van de virusscan |
+| `WERKPLAATS` | uit | De werkplaats (ADR-016 deel B, `1` of `true`): zelf skills en agentprofielen maken; alleen op acceptatie aan. Uit bestaan de routes niet (404) |
 | `API_TOKEN_LOGIN` | uit | Inloggen met een accounttoken (`1` of `true`); alleen op acceptatie aan, en ook nodig op de frontend |
 | `CORS_ORIGINS` | leeg | Toegestane browser-origins; leeg = geen cross-origin toegang |
 | `LOG_LEVEL` / `LOG_FORMAT` | `info` / `json` | `text` is prettiger lokaal |
@@ -299,6 +352,10 @@ wint. Op Azure staan alle secrets als bestand onder `/run/secrets/`.
 | `OTEL_METRICS_ENABLED` | `1` | |
 | `GIT_SHA`, `BUILD_TIME` | leeg | Build-herkomst op `/health`; CI zet ze |
 
+Alleen voor het **2FA-noodherstel** (`python -m app.herstel_2fa`, een eenmalige job van `azure-infra` → `2fa-herstel`;
+geen route): `HERSTEL_USERID` (het account van de enige beheerder) en `HERSTEL_DOOR` (wie het doet, voor het log). De job
+weigert zolang er een andere actieve beheerder met 2FA is; zie `deploy/azure/README.md` §*2FA voor beheerders*.
+
 ## Authenticatie
 
 Elke route onder `/v1` vraagt `Authorization: Bearer <token>`; alleen `/health`, `/ready`, `/docs` en
@@ -307,6 +364,12 @@ Elke route onder `/v1` vraagt `Authorization: Bearer <token>`; alleen `/health`,
 De **admin-endpoints** (`/v1/admin/*`) accepteren de tokens uit `WETSANALYSE_ADMIN_TOKENS` plus
 intrekbare DB-tokens (`/v1/admin/api-tokens`), en zijn **altijd** auth-plichtig: `AUTH_REQUIRED=0`
 geldt hier niet.
+
+**Login en 2FA.** `POST /v1/auth/verify` controleert userid en wachtwoord, en bij 2FA een TOTP-code of herstelcode.
+Met `remember` geeft een geslaagde 2FA-login een *trusted-device-token* terug ("30 dagen onthouden"): wie dat token
+meestuurt, slaat op dat apparaat 30 dagen de 2FA-stap over. Het token is met de Fernet-key versleuteld (zonder
+`LLM_CONFIG_SECRET` komt er geen) en vervalt eerder bij een ander wachtwoord, uitgezette of opnieuw gekoppelde 2FA of een
+inactief account. De BFF bewaart het als httpOnly-cookie.
 
 **Accounttokens** (prefix `wa_pat_`, 90 dagen geldig) horen bij één account. De BFF wisselt ze in voor een
 gewone sessie; ze openen `/v1/admin` nooit. Zonder `API_TOKEN_LOGIN` geven de routes 404.

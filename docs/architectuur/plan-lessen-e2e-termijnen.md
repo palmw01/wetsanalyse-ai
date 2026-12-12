@@ -3,6 +3,9 @@
 Status: **concept**, 19 nov 2026, bijgewerkt na een lezing van de methode (§0). Er is nog niets gebouwd. Bouwen begint pas na akkoord van de gebruiker, en elke stap
 krijgt dan eerst een eigen toets of dit de beste verbetering is.
 
+**Stand 12 dec 2026:** uit §9 zijn bundel 2 (#1769), 3 (#1772, gemeten in #1775), 4 (#1773), 5 (#1776) en 7 (#1777)
+gebouwd, 19–20 nov 2026. Bundel 6, de regel als object, kwam als R1 van het plan afleidingsregels (#1768).
+
 ## Waar dit over gaat
 
 Werkgebied *Termijnen* op acceptatie is de eerste proef die de hele keten doorliep: werkgebied, deelvragen,

@@ -26,7 +26,7 @@ acceptatie samen een wetsanalyse uit te voeren, inclusief echte beslissingen; he
 | `opruimen` | wist wat een testrun maakte (voorvoegsel `lex-bench-keten · `, `acc-test-` of `Bench `); zonder `bevestig: true` alleen de lijst |
 | `lex_start`, `lex_wacht`, `lex_stop` | een beurt van Lex starten, volgen en stoppen; een klik is `intake_actie` of `actie`. `lex_start` bewaart eerst de vraag als user-bericht in het gesprek, zoals de werkplek, zodat wie meekijkt vraag én antwoord ziet (`vraag_bewaren: false` slaat dat over) |
 | `werkgebied_lezen` | dossier, dekking, een overzicht van de elementen (tellingen) en de nieuwste audit; met `bron_iri` alleen de elementen van die bepaling en wat eronder valt, met `volledig` alles |
-| `weergave_lezen` | de annotatie van één bepaling als lijst (`?vorm=lijst`), om te beoordelen |
+| `weergave_lezen` | de annotatie van één bepaling als lijst (`?vorm=lijst`), om te beoordelen; met `vorm: "skelet"` alleen het skelet per afleidingsregel en wat het mist |
 | `annotatie_lezen` | één element met klasse, ankers, bron en graaf |
 | `begrip_lezen` | een begrip met revisies (`vorm: "kort"`: alleen de stand), of een overzicht van de begrippen van een werkgebied met meldingen en relaties (`term` filtert, `volledig` geeft alles) |
 | `logs_zoek` | de keten op `trace_id`, de logregels op `run_id`, of de fouten; alleen vaste queries |

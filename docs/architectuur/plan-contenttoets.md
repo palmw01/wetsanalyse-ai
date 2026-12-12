@@ -1,6 +1,10 @@
 # Plan: de contenttoets in Lex
 
 Concept, 25 nov 2026. Bijgewerkt met de besluiten van de gebruiker van dezelfde dag (zie *Besluiten*).
+
+**Stand 12 dec 2026:** C0–C7 zijn gebouwd, achter de proefvlag `contenttoets` (alleen acceptatie): C0 (#1872), C1
+(#1876), C2–C4 (#1880), C6 en C7 (#1886), en de meting C5 met bijsturen (#1889, #1896, #1971). Het vervolg naar de
+kennisbank staat in [`plan-contenttoets-bronnen.md`](plan-contenttoets-bronnen.md).
 Mockup van fase 2: de schermafbeeldingen in `docs/architectuur/media/` (`mockup-contenttoets-desktop.png`,
 `-desktop-bevinding.png`, `-mobiel-gesprek.png`, `-mobiel-paneel.png`, `-mobiel-bevinding.png`). De klikbare mockup zelf
 staat niet in de repo, omdat hij de volledige webtekst bevat.

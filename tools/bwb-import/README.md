@@ -191,7 +191,7 @@ waarde niet als segmentgrens leest.
   wetten blijven dus behouden.
 
   **Een structuurdeel draagt het volledige pad in zijn sleutel**
-  (`{bwb}#hoofdstuk=VI#afdeling=1`, `jci_node_ref_key` in `app/references.py`), en dat is geen
+  (`{bwb}#hoofdstuk=VI#afdeling=1`, `jci_node_ref_key` in `bronmodel/bwb/references.py`), en dat is geen
   netheid. Met alleen het laatste jci-segment landt élke "Afdeling 1" van een regeling op dezelfde
   node, met titels en artikelen van verschillende afdelingen op één hoop: bij de Invorderingswet
   zijn zowel *Aansprakelijkheid* (hoofdstuk VI) als *Verhaalsrechten* (hoofdstuk IV) `afdeling:1`.
@@ -238,7 +238,7 @@ waarde niet als segmentgrens leest.
 - **Verwijzingen** met eigenschappen: een `bwb:Verwijzing`-tussenresource
   (`bwb:naar/soort/doc/doelLid/doelSoort/doelPad/ankerTekst/verwijzingId`)
   naast de directe `bwb:verwijstNaar`-edge. Ongetagde tekstverwijzingen
-  ("artikel 3:2 Awb") worden gedetecteerd via `app/afkortingen.py` en
+  ("artikel 3:2 Awb") worden gedetecteerd via `bronmodel/bwb/afkortingen.py` en
   gemarkeerd met `bwb:soort "tekstueel"` + `bwb:betrouwbaarheid "laag"`,
   zodat een chatbot erop kan filteren (uit te zetten met
   `BWB_DETECT_TEKSTUELE_REFS=false`).
@@ -250,7 +250,7 @@ waarde niet als segmentgrens leest.
   BW-boek. Een bekende afkorting achter een opsomming ("de artikelen 2:149 en 2:259 BW") geldt ook voor het eerste
   nummer.
   **Een verwijzing volgt haar hele tekst.** De `doc` stopt in de BWB altijd bij het artikel; lid en
-  onderdeel staan alleen in de ankertekst ("artikel 25, derde lid"). `deeldoelen` (`app/references.py`)
+  onderdeel staan alleen in de ankertekst ("artikel 25, derde lid"). `deeldoelen` (`bronmodel/bwb/references.py`)
   leest die tekst, en `koppel_deelverwijzingen` (`app/collect.py`) laat `bwb:verwijstNaar` uitkomen op
   elk genoemd lid of onderdeel dat in de run bestaat, met terugval van onderdeel op lid op artikel.
   Het artikel is ook de uitkomst voor een wet buiten de run en voor tekst die niet eenduidig is
@@ -359,20 +359,21 @@ uv sync --extra dev     # de versies uit uv.lock; de extra `dev` is pytest, ruff
 cp .env.example .env   # zet GRAPHDB_URL; lokaal is dat http://localhost:7200
 ```
 
-> Vereist Python ≥ 3.13 (`pyproject.toml`); de container draait 3.14. De officiële XSD's
+> Vereist Python ≥ 3.13 (`pyproject.toml`); de container draait 3.15. De officiële XSD's
 > staan in `packages/bronmodel/bronmodel/bwb/schemas/`.
 
 ## Configuratie (`.env`)
 
 | Variabele              | Default                       | Uitleg                                        |
 |------------------------|-------------------------------|-----------------------------------------------|
-| `GRAPHDB_URL`          | `http://graphdb:7200`         | GraphDB-basis-URL; de default is een containernaam |
+| `GRAPHDB_URL`          | `http://localhost:7200`       | GraphDB-basis-URL; op Azure zet `main.bicep` de interne GraphDB van de straat |
 | `GRAPHDB_REPOSITORY`   | `inning`                      | Doel-repository                               |
 | `GRAPHDB_USER`         | –                             | Optioneel; leeg = anoniem                     |
 | `GRAPHDB_PASSWORD`     | –                             | Optioneel                                     |
 | `GRAPHDB_BASE_IRI`     | `urn:bwb:`                    | IRI-namespace voor resources                  |
 | `GRAPHDB_ONTOLOGY_IRI` | `urn:bwb-ns:`                 | IRI-namespace voor de ontologie               |
-| `BWB_DEFAULT_ID`       | `BWBR0004770`                 | Standaardregeling                             |
+| `BWB_DEFAULT_ID`       | `BWBR0004770`                 | Standaardregeling, met `BWB_VASTE_LIJST=false` en zonder BWB-id |
+| `BWB_VASTE_LIJST`      | `true`                        | De vaste lijst `app/regelingen.txt` altijd importeren; `false` = alleen de genoemde regelingen |
 | `BWB_VALIDATE_XSD`     | `true`                        | XSD-validatie (niet-blokkerend)               |
 | `BWB_DETECT_TEKSTUELE_REFS` | `true`                   | Ongetagde tekstverwijzingen detecteren        |
 | `BWB_IMPORT_WTI`       | `false`                       | WTI-verrijking (titels/rechtsgebieden/grondslagen); op Azure `true` |
@@ -385,11 +386,14 @@ cp .env.example .env   # zet GRAPHDB_URL; lokaal is dat http://localhost:7200
 ## Gebruik
 
 ```bash
-# Importeer de standaardregeling (Invorderingswet 1990)
+# Importeer de vaste lijst (app/regelingen.txt)
 .venv/bin/python main.py
 
-# Of een andere regeling
+# De vaste lijst plus een andere regeling
 .venv/bin/python main.py BWBR0005537
+
+# Alleen de standaardregeling (BWB_DEFAULT_ID, de Invorderingswet 1990)
+BWB_VASTE_LIJST=false .venv/bin/python main.py
 
 # Batch: meerdere regelingen in één run (eerst alles verzamelen, dan schrijven; per wet idempotent)
 .venv/bin/python main.py BWBR0004770 BWBR0005537 BWBR0024096

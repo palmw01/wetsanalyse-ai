@@ -4,6 +4,11 @@ Status: plan, 13 november 2026, op master `2be1f804`; de open vragen zijn dezelf
 gewijzigd aan de methodetekst, aan graph-qa, de api of de frontend. Dit document is de inventaris, wat er per vondst
 gebeurt, de volgorde en de besluiten. De bouwstappen beginnen na meetronde 4.
 
+**Stand 12 dec 2026:** gebouwd en op master, 13–14 nov 2026: S1–S6 (49031884, af1db63d, 539d1f14 en 62a8db10,
+46555b5e, db0565a2, 61f70ee8 met de meting 70ba024d), en uit deel 2 W1–W7 (9774daf3 tot en met fc2c5ae0) en G1–G3
+(662627bd, 5cfbbbbb, 67a25bad, met de metingen c31fb9a5, eef4c8c3 en 2a568e9a). Besluit 1 van deel 2 (het juridisch
+scenario) is op 7 dec 2026 herzien; zie [`plan-methode-gaten.md`](plan-methode-gaten.md) §5.
+
 **Aanvulling, 13 november 2026 (deel 2, *Wetsanalyse versterken*).** De gebruiker wil dat wetsanalyse met het JAS bij
 de scheiding ook inhoudelijk beter wordt neergezet, op basis van de bronnen, en dat de bijbehorende tools van Lex
 meegaan. Deel 2 staat onderaan: de toets van de skill en de JAS-tools tegen de bronnen, de voorstellen, de gezamenlijke

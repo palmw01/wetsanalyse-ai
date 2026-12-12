@@ -173,13 +173,13 @@ Zet in elke stack (of `.env`) het endpoint van je OTel-Collector; laat 'm leeg o
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318   # leeg = uit (alleen JSON-logs)
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf                # API/graph-qa; frontend gebruikt @vercel/otel
-OTEL_SERVICE_NAME=wetsanalyse-api                        # per component (zie compose-defaults)
+OTEL_SERVICE_NAME=wetsanalyse-api                        # per component (op Azure in main.bicep)
 OTEL_RESOURCE_ATTRIBUTES=deployment.environment=productie
 LOG_LEVEL=info
 LOG_FORMAT=json                                          # API: 'text' is prettiger lokaal
 ```
 
-De env-vars staan in de `.env.example`'s en (voor Azure) in `main.bicep` (param `otelEndpoint`). In de **API-image** is de `otel`-extra meegebouwd
+De env-vars staan in de `.env.example`'s en (voor Azure) in `main.bicep` (`collectorEndpoint`). In de **API-image** is de `otel`-extra meegebouwd
 (`uv sync --extra otel`); lokaal draai je met `uv sync --extra otel`.
 
 ## Grafana
@@ -194,6 +194,18 @@ Het dashboard is één sjabloon (`dashboard-keten.json`) met placeholders die de
 invult: `__STRAAT__`, `__SLUG__`, `__DSUID__`, `__WORKSPACE__` en `__APPNAME__`. Voeg je een
 placeholder toe, vul hem dan in **beide** `replace()`-ketens (`dashAcc` en `dashPrd`) – anders staat
 de letterlijke tekst in de query van één straat.
+
+## Waarom een collector, en waarom Grafana zo draait
+
+Application Insights kent geen OTLP-ingest; vandaar de stateless OTel-collector per straat
+(`<appName>-otel-collector`), en niet de Azure-distro in de apps: die zou drie diensten vendor-locken op de plek
+waar het ontwerp juist provider-neutraal is. Elke span draagt `deployment.environment=<appName>`.
+
+Grafana (`deploy/azure/grafana.bicep`, actie `grafana` van `azure-infra`) is één exemplaar met een datasource en
+een dashboard per straat, zonder persistente opslag: alles komt as-code uit `deploy/azure/grafana/`. Hij draagt de
+SP-credentials als datasource-auth; een managed identity kan niet, want dat vraagt een role assignment die de SP niet
+mag maken. Draai de actie in **één** straat: die ene Grafana leest beide workspaces (`grafana-afbreken` ruimt een
+tweede op).
 
 ## Waarom het endpoint env-config is (en niet in /beheer)
 

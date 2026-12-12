@@ -62,6 +62,8 @@ HTML-bestanden zelf zijn lokaal.
 | Vraag | Document | Soort |
 |---|---|---|
 | Wat moeten we nog doen? | [`PLAN.md`](PLAN.md) | plan |
+| Hoe werkt een domein van de api, een keten van Lex of een scherm van de werkplek? | [`componenten/api.md`](componenten/api.md), [`componenten/graph-qa.md`](componenten/graph-qa.md), [`componenten/frontend.md`](componenten/frontend.md) – de regels die je niet breekt staan in de `CLAUDE.md` van het onderdeel | specificatie |
+| Hoe gaat code naar acceptatie en productie, en wat toetst de poort? | [`ontwikkelstraat.md`](ontwikkelstraat.md); de runbooks in [`deploy/azure/README.md`](../deploy/azure/README.md) | specificatie |
 | Hoe werkt de annotatieketen nu? | [`architectuur/annotatieketen.md`](architectuur/annotatieketen.md) | specificatie |
 | Welke klassen, eigenschappen en named graphs heeft de kennisgraaf? | [`ontologie/README.md`](ontologie/README.md) (gegenereerd) + de vocabulaires en [`CHANGELOG.md`](ontologie/CHANGELOG.md) in [`ontologie/`](ontologie/) | specificatie |
 | Hoe werken het annotatiedomein en de graaf? | [`architectuur/annotatie-bronnodes.md`](architectuur/annotatie-bronnodes.md) + [`wetsanalyse-workbench/jas-annotatie-ontologie.md`](wetsanalyse-workbench/jas-annotatie-ontologie.md) | specificatie |
@@ -75,9 +77,10 @@ HTML-bestanden zelf zijn lokaal.
 | Wat biedt INT-terminologie voor activiteit 2 en 3? | [Volledig onderzoek als HTML-pagina](wetsanalyse/onderzoek-int-terminologie-2026-10-08/index.html) · [dossier van 8 oktober 2026](wetsanalyse/onderzoek-int-terminologie-2026-10-08/README.md), met alle hulpmiddelen en relevante concepten | onderzoek |
 | Hoe vindt een werkgebied zijn bronnen, en welke taalpatronen helpen bij begrippen? | [`architectuur/onderzoek-werkgebied-en-begrippen-2026-10.md`](architectuur/onderzoek-werkgebied-en-begrippen-2026-10.md) | onderzoek |
 | Waarom miste de bronselectie bij een breed werkgebied (Termijnen) de kernbepalingen? | [`architectuur/onderzoek-bronselectie-termijnen-2026-11.md`](architectuur/onderzoek-bronselectie-termijnen-2026-11.md) | onderzoek |
-| Waarom is het zo ontworpen? | [ADR-001](architectuur/adr-001-hybride-jas-pijplijn.md), [ADR-002](architectuur/adr-002-taalprovider.md), [ADR-003](architectuur/adr-003-nl-sbb-begrippencontract.md), [ADR-004](architectuur/adr-004-begrippenketen.md), [ADR-005](architectuur/adr-005-vraag-lex-en-agents.md), [ADR-006](architectuur/adr-006-generieke-begrippen.md), [ADR-007](architectuur/adr-007-llm-pad-en-verwerker.md) (concept), [ADR-008](architectuur/adr-008-antwoordsjablonen.md), [ADR-009](architectuur/adr-009-werkgebiedrapport.md), [ADR-010](architectuur/adr-010-agentarchitectuur.md), [ADR-011](architectuur/adr-011-relaties-tussen-markeringen.md), [ADR-012](architectuur/adr-012-multi-agent-regie.md), [ADR-014](architectuur/adr-014-catalogus.md) (concept), [ADR-016](architectuur/adr-016-centrale-agent-en-werkplaats.md) (concept), [ADR-018](architectuur/adr-018-afleidingsregels.md) (met [bijlage A, de agentische laag](architectuur/adr-018-bijlage-agentische-laag.md)), [ADR-019](architectuur/adr-019-documenten-uploaden.md) (concept, met [bijlage A, het onderzoek](architectuur/adr-019-bijlage-onderzoek.md)), [ADR-020](architectuur/adr-020-rang-en-geldigheid.md) | besluit |
+| Waarom is het zo ontworpen? | [ADR-001](architectuur/adr-001-hybride-jas-pijplijn.md), [ADR-002](architectuur/adr-002-taalprovider.md), [ADR-003](architectuur/adr-003-nl-sbb-begrippencontract.md), [ADR-004](architectuur/adr-004-begrippenketen.md), [ADR-005](architectuur/adr-005-vraag-lex-en-agents.md), [ADR-006](architectuur/adr-006-generieke-begrippen.md), [ADR-007](architectuur/adr-007-llm-pad-en-verwerker.md) (concept), [ADR-008](architectuur/adr-008-antwoordsjablonen.md), [ADR-009](architectuur/adr-009-werkgebiedrapport.md), [ADR-010](architectuur/adr-010-agentarchitectuur.md), [ADR-011](architectuur/adr-011-relaties-tussen-markeringen.md), [ADR-012](architectuur/adr-012-multi-agent-regie.md), [ADR-013](architectuur/adr-013-connectors-en-externe-bronnen.md) (concept; fase 1 gebouwd), [ADR-014](architectuur/adr-014-catalogus.md) (concept; C1, C2, C5, C6 gebouwd), [ADR-015](architectuur/adr-015-contextbeheer.md), [ADR-016](architectuur/adr-016-centrale-agent-en-werkplaats.md), [ADR-018](architectuur/adr-018-afleidingsregels.md) (met [bijlage A, de agentische laag](architectuur/adr-018-bijlage-agentische-laag.md)), [ADR-019](architectuur/adr-019-documenten-uploaden.md) (met [bijlage A, het onderzoek](architectuur/adr-019-bijlage-onderzoek.md)), [ADR-020](architectuur/adr-020-rang-en-geldigheid.md) | besluit |
 | Hoe praat Lex? | [`schrijfrichtlijn-lex.md`](schrijfrichtlijn-lex.md) | specificatie |
 | Hoe test een agent-team de hele keten op acceptatie? | [`acceptatie/briefing-team.md`](acceptatie/briefing-team.md) + [`acceptatie/wetsanalyse-e2e.md`](acceptatie/wetsanalyse-e2e.md) | runbook |
+| Hoe meet Lex Bench de kwaliteit naast Lex? | [`lex-bench/README.md`](lex-bench/README.md), met het plan [`architectuur/plan-lex-bench.md`](architectuur/plan-lex-bench.md) en het testplan per laag in [`architectuur/testplan/`](architectuur/testplan/) | meting |
 
 Toelichting bij enkele documenten:
 
@@ -87,50 +90,54 @@ Toelichting bij enkele documenten:
   [`architectuur/plan-contextweergave.md`](architectuur/plan-contextweergave.md) (spoor T). Los daarvan staat
   [`architectuur/plan-methodes-scheiden.md`](architectuur/plan-methodes-scheiden.md): de inventaris en de volgorde om
   wetsanalyse (JAS) en wetsuitvoering (JRM) te scheiden, met in deel 2 de toets van de skill en de JAS-tools tegen de
-  bronnen en de stappen om wetsanalyse te versterken (13 nov 2026; nog niets gebouwd). Ook los:
+  bronnen en de stappen om wetsanalyse te versterken (13 nov 2026; uitgevoerd: S1–S6, W1–W7 en G1–G3 staan op master, o.a.
+  `61f70ee8` (S6), `fc2c5ae0` (W7), `67a25bad` (G3)). Ook los:
   [`architectuur/plan-annotaties-en-begrippen-scheiden.md`](architectuur/plan-annotaties-en-begrippen-scheiden.md):
   het artefact JAS-annotaties als annotatieoverzicht per werkgebied (activiteit 2), en begrippen alleen in het
-  begrippenkader (3a), met de PR-stapel A1–A6 (10 dec 2026; besloten, nog niets gebouwd). En
+  begrippenkader (3a), met de PR-stapel A1–A6 (10 dec 2026; besloten; A1–A6 gebouwd in #2267). En
   [`architectuur/plan-connector-kennisgroepen.md`](architectuur/plan-connector-kennisgroepen.md), het onderzoek en
   plan voor de kennisgroepstandpunten van de Belastingdienst als bronconnector (ADR-013), met alle metadata in de
-  koppeling en een meting van 20 vragen (13 nov 2026; nog niets gebouwd). Ook los: [`architectuur/plan-lex-bench.md`](architectuur/plan-lex-bench.md),
-  Lex Bench (spoor Q): een onafhankelijke kwaliteitslaag naast Lex, eerst op de bronselectie (16 nov 2026; nog niets
-  gebouwd). Ook los: [`architectuur/plan-begrip-per-formulering.md`](architectuur/plan-begrip-per-formulering.md),
+  koppeling en een meting van 20 vragen (13 nov 2026; gebouwd en gemeten, `metingen/kennisgroepen-2026-11-14/`). Ook los: [`architectuur/plan-lex-bench.md`](architectuur/plan-lex-bench.md),
+  Lex Bench (spoor Q): een onafhankelijke kwaliteitslaag naast Lex, eerst op de bronselectie (16 nov 2026; deels
+  gebouwd: `tools/graph-qa/eval/lex_bench*.py`, de sets in `lex-bench/` en `metingen/lex-bench-2026-11-17-*`). Ook los: [`architectuur/plan-begrip-per-formulering.md`](architectuur/plan-begrip-per-formulering.md),
   elke geclassificeerde formulering een begrip (activiteit 3a): de verwachting per klasse uit de bron, de dekking per
   klasse en de keten erachter (19 nov 2026; fase 1 gebouwd). Het vervolg staat in
   [`architectuur/plan-begrippen-uit-markeringen.md`](architectuur/plan-begrippen-uit-markeringen.md): een landing voor
-  elke markering, de begrippentabel als werkweergave en een eerste ronde van Lex die 80 % goed doet (besloten 10 dec 2026).
+  elke markering, de begrippentabel als werkweergave en een eerste ronde van Lex die 80 % goed doet (besloten 10 dec 2026;
+  bundel 1 op acceptatie, #2263).
   Ook los: [`architectuur/plan-afleidingsregels.md`](architectuur/plan-afleidingsregels.md), het onderzoek
   en plan voor activiteit 3b: van annotaties en begrippen naar afleidingsregels, met een proef op Termijnen (18 nov 2026;
-  concept, nog niets gebouwd); de uitwerking staat in `architectuur/proef-afleidingsregels-termijnen.md` (op papier) en
+  concept; de uitvoering in Lex volgde via `plan-afleidingsregels-in-lex.md`, R1–R5 gebouwd); de uitwerking staat in `architectuur/proef-afleidingsregels-termijnen.md` (op papier) en
   `architectuur/afleidingsregels-termijnen-team.md` (door het team van agents, 19 nov 2026).
   Het vervolg is [`architectuur/plan-afleidingsregels-in-lex.md`](architectuur/plan-afleidingsregels-in-lex.md): hoe de
   regels in Lex landen (datamodel, agent, artefact, rapport, projectie), de validatie van vier ontwerprichtingen, de
   gekozen richting (de regelkaart in de keten) als mock-up in `architectuur/media/afleidingsregels-*`, en het bouwplan
-  R0–R7 (19 nov 2026; richting gekozen, nog niets gebouwd).
+  R0–R7 (19 nov 2026; richting gekozen; R1 #1768, R2 #1770 en R3 #1774 gebouwd, R4–R5 in fase 4 van de methode-gaten).
   Ook los: [`architectuur/plan-lessen-e2e-termijnen.md`](architectuur/plan-lessen-e2e-termijnen.md), de lessen uit de
   end-to-end proef op Termijnen (activiteit 1 tot en met 3b): bevindingen met oorzaak in de code, generieke
-  oplossingen en een gebundelde PR-volgorde (19 nov 2026; concept, nog niets gebouwd).
+  oplossingen en een gebundelde PR-volgorde (19 nov 2026; bundels 2–5 en 7 gebouwd, #1769, #1772, #1773, #1776, #1777).
   En [`architectuur/plan-lessen-termijnen-bibliotheek.md`](architectuur/plan-lessen-termijnen-bibliotheek.md): gevalideerd
   praktijkwerk over hetzelfde onderwerp (een begrippen- en een afleidingsregelbibliotheek, lokaal, niet in de repo)
   naast de methode en naast Lex, met een verbeterplan en een voorstel voor een lokale referentieset (24 nov 2026;
   concept, ter bespreking).
   En [`architectuur/plan-methode-gaten.md`](architectuur/plan-methode-gaten.md): elke stap van de methode Wetsanalyse
   (boek, Handleiding, Leidraad; zonder activiteit 6) naast wat Lex nu doet, met de gaten (G1–G17), een volgorde in
-  fasen en de besluiten V1–V7. Het juridisch scenario hoort weer bij wetsanalyse (besluit 7 dec 2026). Het bouwplan
-  voor fase 2c–2e staat in [`architectuur/plan-methode-gaten-fase2c-2e.md`](architectuur/plan-methode-gaten-fase2c-2e.md).
+  fasen en de besluiten V1–V7. Het juridisch scenario hoort weer bij wetsanalyse (besluit 7 dec 2026). De bouwplannen
+  per fase staan in [`architectuur/plan-methode-gaten-fase2c-2e.md`](architectuur/plan-methode-gaten-fase2c-2e.md),
+  [`-fase3.md`](architectuur/plan-methode-gaten-fase3.md), [`-fase4.md`](architectuur/plan-methode-gaten-fase4.md) en
+  [`-fase5.md`](architectuur/plan-methode-gaten-fase5.md); fase 1–5 zijn gebouwd (#2173 t/m #2224, fixronde #2232).
   Ook los: [`architectuur/plan-contenttoets.md`](architectuur/plan-contenttoets.md), de contenttoets: een eigen
   plugin-skill die content zoals een webtekst toetst op juistheid en volledigheid tegen de wet- en regelgeving, eerst
-  als rapport in het gesprek en daarna in een zijpaneel (25 nov 2026; concept, nog niets gebouwd).
+  als rapport in het gesprek en daarna in een zijpaneel (25 nov 2026; C0–C7 gebouwd, #1872 t/m #1886, gemeten in C5).
   Het vervolg is [`architectuur/plan-contenttoets-bronnen.md`](architectuur/plan-contenttoets-bronnen.md): een
   terugkoppeling van de contenttoets naar de kennisbank. Bij *niet in de bron* wijst de redacteur het beleid aan, dat
   wordt een voorstel, een beheerder beoordeelt het, en daarna vindt Lex de bron wel. Met procesafspraken en de opties voor
-  beleid in de graaf (3 dec 2026; P1–P8 besloten, telkens het voorstel; nog niets gebouwd).
+  beleid in de graaf (3 dec 2026; P1–P8 besloten, telkens het voorstel; T0–T5 gebouwd in #2123, T6 wacht op een meting).
   Ook los: [`architectuur/plan-kennis-retrieval.md`](architectuur/plan-kennis-retrieval.md) (spoor X): het eindbeeld
   van de kennis van Lex als één geheel (wet, beleid, kennisbank, eigen documenten, connectors, annotaties, begrippen en
   regels) met vaste identiteiten, getypeerde verbindingen, de normhiërarchie als harde regel en één tijdsmodel; de
   werkwijze van Anthropic en Claude ernaast, en tien sporen die met een meting beginnen (4 dec 2026; KR1–KR11 besloten,
-  telkens het voorstel; eerste bundel X0, X1a, X4a en X5a gebouwd). De inventaris van stap X4a staat in
+  telkens het voorstel; gebouwd en gemeten tot en met de eindmeting van 4 dec 2026, zie §7 van het plan). De inventaris van stap X4a staat in
   [`architectuur/inventaris-tijd-rang.md`](architectuur/inventaris-tijd-rang.md): per brontype welke datum er is, waar de rang
   nu zit en wat dat voor X4b betekent. Stap X5a is
   [`architectuur/toolreview-centraal.md`](architectuur/toolreview-centraal.md): de tools van `centraal` en
@@ -138,6 +145,22 @@ Toelichting bij enkele documenten:
   (4 dec 2026; een mens kiest).
   Ook los: [`architectuur/plan-sonarqube.md`](architectuur/plan-sonarqube.md), de bevindingen van SonarQube Cloud
   oplossen in fasen F0–F7, zonder Lex te breken (26 nov 2026; prioriteit 1, in uitvoering).
+  Rond ADR-016 en de werkplek: [`architectuur/plan-agentprofielen.md`](architectuur/plan-agentprofielen.md) (ADR-016 §A2,
+  15 nov 2026; gebouwd, de meting staat open),
+  [`architectuur/plan-centrale-agent-na-a6.md`](architectuur/plan-centrale-agent-na-a6.md) (16 nov 2026; PR A–E gebouwd
+  en gemeten, `c312cf45`), [`architectuur/plan-instellingen-aanpassingen.md`](architectuur/plan-instellingen-aanpassingen.md)
+  (Instellingen › Aanpassingen, 15 nov 2026; PR 1–4 gebouwd) en
+  [`architectuur/plan-generieke-componenten.md`](architectuur/plan-generieke-componenten.md) (één component per patroon in
+  de frontend, 15 nov 2026). Bij ADR-019: [`architectuur/plan-documenten-fase4.md`](architectuur/plan-documenten-fase4.md)
+  en [`architectuur/plan-documenten-fase5.md`](architectuur/plan-documenten-fase5.md) (2–3 dec 2026; fase 4 gebouwd
+  behalve 4d, van fase 5 wachten 5c en 5d op een meting).
+- **Analyses en voorstellen in `architectuur/`** (*onderzoek*, gedateerd):
+  [`onderzoek-connectors-en-bronnen-2026-11.md`](architectuur/onderzoek-connectors-en-bronnen-2026-11.md) (de grondslag
+  van ADR-013), [`bugonderzoek-adr016.md`](architectuur/bugonderzoek-adr016.md) en
+  [`centrale-agent-aansluiting.md`](architectuur/centrale-agent-aansluiting.md) (beide 14 nov 2026, vóór de eindmeting
+  A6), en [`voorstel-markeringen-en-diagrammen.md`](architectuur/voorstel-markeringen-en-diagrammen.md) (overlappende
+  markeringen en een diagram per bepaling, 18 nov 2026). [`catalogus.md`](architectuur/catalogus.md) is het werkdocument
+  bij ADR-014 en *specificatie*.
 - **`architectuur/verbeterplan-jas-pipeline-2026-10-08.md`** is *onderzoek*: het ontwerp voor de
   kandidaten na V7 uit spoor A (bewijs per hypothese, frames, relaties), met eigen meet- en
   acceptatiecriteria. Het start na V7.
@@ -163,11 +186,16 @@ Toelichting bij enkele documenten:
   **ADR-005** legt Vraag Lex en de agents vast, met een aanvulling over de tekstroutes vóór de
   supervisor, en een over het vervallen van de supervisor (ADR-016 §A7). **ADR-006** legt de generieke begrippen vast, gebouwd en op acceptatie. **ADR-007** is een
   concept over het LLM-pad en de verwerker, met open punten voor de eigenaar. **ADR-008** maakt van een
-  antwoord een toolaanroep op een sjabloon; dat geldt nu voor het sjabloon `begrip`.
-  **ADR-019** is een concept (keuzes besloten, nog niets gebouwd) voor eigen documenten in het gesprek (eerst PDF): eigen extractie als bron, klein
+  antwoord een toolaanroep op een sjabloon; dat geldt voor de sjablonen `begrip`, `bepaling`, `duiding` en `annotaties`.
+  **ADR-013** (connectors en externe bronnen) en **ADR-014** (de catalogus) dragen nog de status concept, maar zijn
+  grotendeels gebouwd (`api/app/connectors.py`, `tools/graph-qa/agent/catalogus.py`); C7 van ADR-014 is vervallen.
+  **ADR-015** legt het contextbeheer van de antwoordlus vast (aanvaard 12 nov 2026). **ADR-016** is aangenomen (15 nov
+  2026); deel A is uitgevoerd tot en met A7. **ADR-018** legt de afleidingsregels in Lex vast (aangenomen 19 nov 2026),
+  met bijlage A over de agentische laag; R1–R3 staan er (#1768, #1770, #1774).
+  **ADR-019** is aanvaard voor acceptatie (1 dec 2026; gebouwd achter de proefvlag `documenten`) voor eigen documenten in het gesprek (eerst PDF): eigen extractie als bron, klein
   document helemaal lezen en groot document doorzoeken, een eigen vindplaats `doc:` die nooit wettekst is, en beheer,
   bewaartermijn en verwijderen; met een fasering achter een proefvlag.
-  **ADR-020** is aangenomen (spoor X4b, 4 dec 2026; nog niets gebouwd) voor de rang en de geldigheid in het gedeelde bronmodel: één tabel met de
+  **ADR-020** is aangenomen (spoor X4b, 4 dec 2026; F1–F6 en X4c gebouwd) voor de rang en de geldigheid in het gedeelde bronmodel: één tabel met de
   rang per brontype (de beleidsregel via `bwb:soort`), één type `Geldigheid` (geldt, niet van toepassing, onbekend), en
   sjablonen die een bron weigeren waarvan de rang de bewering niet mag dragen; keuzes R1–R8 besloten, telkens het voorstel.
 - **`architectuur/onderzoek-empirische-validatie.md`** bevat de fouttaxonomie v2, de metrics, het
@@ -186,4 +214,7 @@ Toelichting bij enkele documenten:
   methode; het staat hier omdat er nog geen betere plek voor is.
 - **`acceptatie/`** — het scenario en de briefing voor een acceptatietest van begin tot eind met de
   [acceptatie-MCP](../tools/wetsanalyse-acceptatie-mcp/README.md). Lokale runs staan in
-  `acceptatie/lokaal/` en gaan niet in git.
+  `acceptatie/lokaal/` en gaan niet in git. Verder: `testaccount.md` (testen met het account van de gebruiker) en
+  `foutpaden.md` (foutpaden K1–K10 als scenario's), beide bij Lex Bench §20.5; de meetplannen `connectors-meting.md` en
+  `kennisgroepen-meting.md` (*onderzoek*: vragen en criteria vooraf); en het verslag
+  `verslag-e2e-rekeningafspraak-2026-11-16.md` (wijzigt niet achteraf).

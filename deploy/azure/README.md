@@ -13,6 +13,7 @@ onderaan.
 | PostgreSQL | `<appName>-db` | Flexible Server (B1ms) | intern |
 | GraphDB | `<appName>-graphdb` | Container App | intern, altijd |
 | GraphDB-MCP-proxy | `<appName>-graphdb-proxy` | Container App, optioneel | **publiek HTTPS**, alleen op acceptatie |
+| ClamAV | `<appName>-clamav` | Container App, optioneel (`virusscan`) | intern, alleen op acceptatie |
 | BWB-import | `<appName>-bwb-import` | Container Apps **Job**, wekelijks (ma 03:00 UTC) | – |
 | Graafwacht | `<appName>-graafwacht` | Container Apps **Job**, elk kwartier | – |
 | Eval | `<appName>-eval` | Container Apps **Job**, handmatig | – |
@@ -295,7 +296,7 @@ Actions → **azure-infra** → *Run workflow*, met een keuze voor de straat en 
 | `afbreken` | verwijdert de hele resource group – dus beide straten. Alleen vanuit de straat `productie` (met de reviewer-poort), en vraagt om de naam ter bevestiging. |
 | `opruimen` | verwijdert wat er in de groep staat maar niet bij een straat hoort. Toont eerst wat het zou doen; verwijdert pas als je de groepsnaam intypt. |
 | `vul-graaf` | start de import-job en wacht hem af. |
-| `eval` | draait de eval-job: eerst de retrieval-smoke (gratis), daarna **drie** metingen van de annotatieketen en drie van de gesprekken, met het rapport in de workflow-samenvatting. Kost LLM-tokens. Met `eval_set` = `gesprek`, `annotatie` of `concept` draait alleen die set (na de smoke): de job krijgt tijdelijk andere args en een `always()`-stap zet de args uit de bicep terug – geen `deploy` nodig. Vereist een eerdere `deploy` (die maakt de job aan). **Niet vlak na een `deploy` draaien**: die start de importjob, en zolang die loopt herschrijft GraphDB de graaf. De smoke wacht daar zelf op, maar dat kost wachttijd. |
+| `eval` | draait de eval-job: eerst de retrieval-smoke (gratis), daarna **drie** metingen van de annotatieketen en drie van de gesprekken, met het rapport in de workflow-samenvatting. Kost LLM-tokens. Met `eval_set` = `gesprek`, `annotatie`, `concept` of `duiding` draait alleen die set (na de smoke); de `bronselectie_*`-sets draaien elk een eigen meting (zie de beschrijving van `eval_set`): de job krijgt tijdelijk andere args en een `always()`-stap zet de args uit de bicep terug – geen `deploy` nodig. Vereist een eerdere `deploy` (die maakt de job aan). **Niet vlak na een `deploy` draaien**: die start de importjob, en zolang die loopt herschrijft GraphDB de graaf. De smoke wacht daar zelf op, maar dat kost wachttijd. |
 | `inventaris` | read-only overzicht van wat er in de subscription draait, met het image per app en job. |
 | `telemetrie` | vraagt de Log Analytics-workspace of er telemetrie binnenkomt; met een eigen `query` je eigen KQL. Read-only. |
 | `grafana` | rolt alleen de Grafana-app uit (`grafana.bicep`). Raakt de applicatiestack niet. |
@@ -347,7 +348,7 @@ az-commando. Defaults: `--resource-group rg-wetsanalyse`, `--location westeurope
 Daarna twee handelingen:
 
 ```bash
-# de graaf vullen (~20s voor zeven regelingen)
+# de graaf vullen (de regelingen uit `bwbIds`)
 az containerapp job start -n <appName>-bwb-import -g <resource-group>
 
 # de eerste beheerder aanmaken
@@ -501,6 +502,7 @@ achter een acceptatie-conditie.
 | `main.bicep` | de volledige infrastructuur van één straat |
 | `gen-deploy.py` | neemt de secrets over of genereert ze, schrijft de parameters en roept `az deployment` aan (`--what-if` / `--run`) |
 | `grafana.bicep` | de Grafana-app (actie `grafana`) |
+| `herstel-2fa.bicep` | de eenmalige job van de actie `2fa-herstel` |
 | `grafana/dashboard-keten.json` | het dashboardsjabloon, per straat ingevuld |
 | `.gitignore` | houdt `params.json` en licentiebestanden buiten de repo |
 
@@ -508,7 +510,8 @@ Het image dat elke app draait is een parameter (`apiImage`, `graphQaImage`, `fro
 `bwbImportImage`), zodat CI een digest kan meegeven in plaats van `:latest`. Ook te zetten:
 `graphdbImage`, `otelCollectorImage`, `dbServerName`, `graphdbHeap` en `llmProvider`.
 
-Vier vlaggen staan alleen op acceptatie aan, alle vier met default `false` en bewaakt door `poort.yml`:
+Deze vlaggen staan default uit (`false`, bij `connectoren` een lege lijst) en worden bewaakt door `poort.yml`; alle
+behalve `connectoren` staan alleen op acceptatie aan:
 - `apiExtern` (`--api-extern`): de publieke api-ingress;
 - `apiTokenLogin` (`--api-token-login`): inloggen met een accounttoken voor de
   [acceptatie-MCP](../../tools/wetsanalyse-acceptatie-mcp/README.md);

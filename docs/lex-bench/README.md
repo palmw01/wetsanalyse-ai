@@ -27,14 +27,15 @@ score is een hulpmiddel, geen poort. Zolang geen jurist een verwachting vaststel
   ([`bench-reviewer`](../../.claude/agents/bench-reviewer.md), [briefing](briefing-reviewer.md),
   [formulier](bronselectie/formulier-reviewer.json)) stelt per verschil tussen L1 en de teamverwachting een categorie
   voor, of leest bij een makkelijke casus de ene analist tegen: `uv run python -m eval.lex_bench_review
-  opdracht|verwerk|tegenlezen`. Er draait nog geen analist of reviewer:
-  dat is de pilot LB3, met een eigen akkoord. De poort toetst de allowlist (`tests/poort/test_lex_bench_team.py`).
+  opdracht|verwerk|tegenlezen`. Analist en reviewer draaiden voor het eerst in de pilot LB3 (hieronder). De poort
+  toetst de allowlist (`tests/poort/test_lex_bench_team.py`).
 
-- **De pilot (LB3), voorbereid** — [het voorstel](pilot-lb3.md): drie nieuwe ontwikkelcasussen zonder verwachting
+- **De pilot (LB3)** — [het voorstel](pilot-lb3.md): drie nieuwe ontwikkelcasussen zonder verwachting
   ([`bronselectie/pilot/`](bronselectie/pilot/), LB-07 makkelijk, LB-08 gemiddeld, LB-09 moeilijk), LB-08 als casus voor
   arm L2, de tokens per arm met de plafonds, en hoe de run verloopt. Voor een casus buiten de referentieset legt
   `lex_bench_review opnemen` de graafantwoorden van L1 vast, en `lex_bench_review l2` meet de lijst van het paneel op
-  acceptatie. Er draait niets zonder akkoord op het budget.
+  acceptatie. De pilot draaide op 17 nov 2026, na akkoord: [`lex-bench-2026-11-17-pilot`](../architectuur/metingen/lex-bench-2026-11-17-pilot/README.md)
+  (trendmeting, verwachtingen `concept`).
 
 - **Bronselectie: de uitkomst op de (vroegere) blinde sets** — [`bronselectie/held-out.json`](bronselectie/held-out.json).
   Per set de uitkomst bij haar ene blinde meting, met de regel in het meetlogboek. Vergelijken met de code van nu, offline
@@ -51,7 +52,6 @@ score is een hulpmiddel, geen poort. Zolang geen jurist een verwachting vaststel
 ## Wat er nog niet staat
 
 - de twintig casussen (er staan er nu zes);
-- de run van de pilot (LB3): voorbereid, wacht op akkoord;
 - de risicomarkers en de traceerbaarheidsmatrix (§21);
 - de workflow `lex-bench.yml` en de voortgangspagina (§6, LB6);
 - de meetassen annotatie, begrippen en afleidingsregels (§8).
