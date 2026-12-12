@@ -41,15 +41,15 @@ van analysevraag tot annotatie, begrip en afleidingsregel, elk voorstel herleidb
 
 > [!NOTE]
 > **Status: werkend prototype in actieve ontwikkeling.** Acceptatie en productie draaien met proefdata.
-> Dit is een persoonlijk project, geen officiële dienst of product van de Belastingdienst of de
-> Rijksoverheid. **Lex** is de agent waarmee de jurist werkt; de repository heet `wetsanalyse-ai`.
+> Dit is een persoonlijk project, geen officiële dienst of product van een overheidsorganisatie.
+> **Lex** is de agent waarmee de jurist werkt; de repository heet `wetsanalyse-ai`.
 
 ## Waarom
 
 Een jurist die een wetsartikel klaarmaakt voor uitvoering – een uitkering, een aanslag, een vergunning –
 moet expliciet maken wie het rechtssubject is, welke voorwaarden gelden, welke termijn telt en waar een
-begrip gedefinieerd staat. Dat gebeurt nu grotendeels in Word en in hoofden: het kost veel tijd, het
-resultaat is moeilijk herleidbaar naar de wettekst, en bij een wetswijziging begint het opnieuw.
+begrip gedefinieerd staat. Lex legt dat werk stap voor stap vast in één werkplek, met elke uitkomst
+herleidbaar naar de wettekst.
 
 Lex is voor juristen, analisten, gegevens- en regelspecialisten die dat werk doen volgens de methode
 Wetsanalyse (Ausems, Bulles & Lokin). Het uitgangspunt: **de AI produceert, de mens beoordeelt**.
